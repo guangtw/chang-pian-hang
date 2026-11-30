@@ -19,6 +19,11 @@ import type {
 
 const p = api.paths;
 
+// BFF 的分页从 1 开始。
+function requestSearch<T>(urlPath: string, q: string, page: number) {
+  return request<PagedResult<T>>(urlPath, { query: { q, page, pageSize: api.pageSize } });
+}
+
 // ---- 榜单封面替换 ----
 // 官方榜单本质上也是歌单，从搜索或直接链接进入时也要认得出来，
 // 所以第一次需要时拉一次榜单列表记下 id。
@@ -59,13 +64,10 @@ export const music = {
   },
   searchAssist: (q = '', signal?: AbortSignal) => request<SearchAssist>(p.searchAssist, { query: { q }, signal }),
 
-  // BFF 的分页从 1 开始
-  searchTracks: (q: string, page = 1) =>
-    request<PagedResult<Track>>(p.searchTracks, { query: { q, page, pageSize: api.pageSize } }),
-  searchArtists: (q: string, page = 1) =>
-    request<PagedResult<ArtistSearchItem>>(p.searchArtists, { query: { q, page, pageSize: api.pageSize } }),
+  searchTracks: (q: string, page = 1) => requestSearch<Track>(p.searchTracks, q, page),
+  searchArtists: (q: string, page = 1) => requestSearch<ArtistSearchItem>(p.searchArtists, q, page),
   async searchPlaylists(q: string, page = 1) {
-    const r = await request<PagedResult<Playlist>>(p.searchPlaylists, { query: { q, page, pageSize: api.pageSize } });
+    const r = await requestSearch<Playlist>(p.searchPlaylists, q, page);
     return { ...r, items: await Promise.all(r.items.map(withToplistCover)) };
   },
 
